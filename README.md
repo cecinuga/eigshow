@@ -1,43 +1,58 @@
-# Astro Starter Kit: Minimal
+# eigshow
 
-```sh
-npm create astro@latest -- --template minimal
+![eigshow — a scope for linear maps](docs/screenshot.png)
+
+**eigshow** is an interactive, real-time visualizer for the eigenvectors, eigenvalues, and singular value decomposition (SVD) of 2×2 matrices. Drag a probe vector `x` around the unit circle and watch the response `Ax` — when the two arrows lock in parallel, you've found an eigenvector, and the readout shows the eigenvalue live via the Rayleigh quotient.
+
+**Live demo:** https://eigshow-app.web.app
+
+## Features
+
+- **Eig mode** — hunt for eigenvectors by steering `x` on the unit circle; a lock badge fires the eigenvalue the instant `x` and `Ax` align.
+- **SVD mode** — see the unit circle mapped to its image ellipse, with the orthonormal input frame `v₁, v₂` and principal semi-axes `σ₁u₁, σ₂u₂`.
+- **Live matrix editor** with six presets (symmetric, shear, rotation, near-singular, stretch, reflection).
+- **Readout panel** — determinant, trace, eigenvalues, singular values, and condition number κ = σ₁/σ₂, with a plain-language note on conditioning.
+- **Sweep** — auto-rotate the probe, slowing down near eigen-alignment so the lock is easy to see.
+- **Reveal eigenvector axes** — overlay the true eigenvector directions as dashed guides.
+
+## Tech stack
+
+- [Astro](https://astro.build) (static site) + [React](https://react.dev) island for the interactive scope
+- TypeScript, Canvas 2D for rendering
+- Deployed on [Firebase Hosting](https://firebase.google.com/products/hosting)
+
+## Getting started
+
+```bash
+npm install
+npm run dev       # http://localhost:4321
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+| Command | Action |
+| --- | --- |
+| `npm run dev` | Start the local dev server |
+| `npm run build` | Build the static site to `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run deploy` | Build-agnostic Firebase deploy (run `npm run build` first) |
 
-## 🚀 Project Structure
+## Deploy
 
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+```bash
+npm run build
+firebase deploy --only hosting
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Project structure
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+```
+src/
+  components/EigShow.tsx   # interactive scope (canvas + controls)
+  lib/linalg.ts             # eigenvalue / SVD math for 2x2 matrices
+  styles/eigshow.css        # scope styling
+  pages/index.astro         # page shell, meta tags, SEO
+public/                     # static assets (favicon, robots.txt, sitemap.xml)
+```
 
-Any static assets, like images, can be placed in the `public/` directory.
+## License
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+MIT
