@@ -1,6 +1,6 @@
 # eigshow
 
-![eigshow — a scope for linear maps](docs/screenshot.png)
+![eigshow — a scope for linear maps](docs/homepage.png)
 
 **eigshow** is an interactive, real-time visualizer for the eigenvectors, eigenvalues, and singular value decomposition (SVD) of 2×2 matrices. Drag a probe vector `x` around the unit circle and watch the response `Ax` — when the two arrows lock in parallel, you've found an eigenvector, and the readout shows the eigenvalue live via the Rayleigh quotient.
 
