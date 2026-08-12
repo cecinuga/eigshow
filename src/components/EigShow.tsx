@@ -315,13 +315,19 @@ export default function EigShow() {
   return (
     <div className="wrap">
       <header>
-        <div className="brand">eig<span className="beam">show</span></div>
-        <div className="tag">a scope for linear maps</div>
+        <h1 className="brand">eig<span className="beam">show</span></h1>
+        <p className="tag">a scope for linear maps</p>
         <div className="status">
           <span className="dot" ref={dotRef}></span>
           <span ref={statusRef}>steer x</span>
         </div>
       </header>
+
+      <p className="intro">
+        <b>eigshow</b> is a free, interactive visualizer for <b>eigenvectors</b>, <b>eigenvalues</b>, and the{' '}
+        <b>singular value decomposition (SVD)</b> of 2×2 matrices — steer a probe vector on the unit circle and watch
+        its eigenvalues, singular values, and condition number update live.
+      </p>
 
       <div className="stage">
         <div className="scope">

@@ -1,6 +1,24 @@
 ---
 import EigShow from '../components/EigShow';
 import '../styles/eigshow.css';
+
+const siteUrl = 'https://eigshow-app.web.app';
+const title = 'eigshow — a scope for linear maps';
+const description =
+  'eigshow is a free interactive visualizer for eigenvectors, eigenvalues, and the singular value decomposition (SVD) of 2×2 matrices. Drag a probe vector on the unit circle in real time and see eigenvalues, singular values, and condition number update live.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'eigshow',
+  alternateName: 'eigshow — a scope for linear maps',
+  url: siteUrl,
+  description,
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Any (runs in browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  about: ['eigenvectors', 'eigenvalues', 'singular value decomposition', 'SVD', 'linear algebra', 'condition number'],
+};
 ---
 
 <html lang="en">
@@ -8,7 +26,34 @@ import '../styles/eigshow.css';
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="generator" content={Astro.generator} />
-		<title>eigshow — a scope for linear maps</title>
+
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta name="keywords" content="eigshow, eigenvectors, eigenvalues, eigenvalue visualizer, SVD, singular value decomposition, linear algebra visualization, condition number, matrix eigenvectors, linear maps, eigenvector calculator" />
+		<meta name="author" content="Matteo Marchetti" />
+		<meta name="robots" content="index, follow" />
+		<link rel="canonical" href={siteUrl + '/'} />
+
+		<!-- Open Graph / Facebook -->
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={siteUrl + '/'} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={siteUrl + '/screenshot.png'} />
+		<meta property="og:site_name" content="eigshow" />
+
+		<!-- Twitter -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:url" content={siteUrl + '/'} />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={siteUrl + '/screenshot.png'} />
+
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<link rel="sitemap" href="/sitemap.xml" />
+
+		<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 	</head>
 	<body>
 		<EigShow client:load />

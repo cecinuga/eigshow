@@ -22,9 +22,11 @@ html,body{margin:0;background:var(--bg);color:var(--ink);
 
 header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
   border-bottom:1px solid var(--grid-strong);padding-bottom:14px;margin-bottom:20px}
-.brand{font-size:24px;font-weight:700;letter-spacing:-0.5px;color:var(--ink)}
+.brand{margin:0;font-size:24px;font-weight:700;letter-spacing:-0.5px;color:var(--ink)}
 .brand .beam{color:var(--trace)}
-.tag{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--ink-dim)}
+.tag{margin:0;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--ink-dim)}
+.intro{max-width:640px;margin:0 0 18px;font-size:12px;line-height:1.6;color:var(--ink-dim)}
+.intro b{color:var(--ink);font-weight:600}
 .status{margin-left:auto;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
   color:var(--ink-dim);display:flex;align-items:center;gap:7px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);transition:.15s}
