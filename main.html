@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eigshow — a scope for linear maps</title>
+<style>
+  :root{
+    --bg:#080b10;
+    --panel:#0d1219;
+    --grid:#16202e;
+    --grid-strong:#233043;
+    --ink:#c7d3e0;
+    --ink-dim:#6b7c90;
+    --ink-faint:#3d4a5c;
+    --x-col:#f3b23c;      /* input vector x — the probe you steer */
+    --ax-col:#3fd0e0;     /* output vector Ax — the response */
+    --trace:#57e06a;      /* phosphor: locus of Ax */
+    --sv1:#f3b23c;
+    --sv2:#e06fb4;
+    --lock:#f5f7fa;
+    --warn:#ff6b6b;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--mono);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 20px 60px}
+
+  header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    border-bottom:1px solid var(--grid-strong);padding-bottom:14px;margin-bottom:20px}
+  .brand{font-size:24px;font-weight:700;letter-spacing:-0.5px;color:var(--ink)}
+  .brand .beam{color:var(--trace)}
+  .tag{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--ink-dim)}
+  .status{margin-left:auto;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--ink-dim);display:flex;align-items:center;gap:7px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);transition:.15s}
+  .dot.live{background:var(--trace);box-shadow:0 0 8px var(--trace)}
+
+  .stage{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+  @media(max-width:820px){.stage{grid-template-columns:1fr}}
+
+  .scope{position:relative;background:var(--panel);border:1px solid var(--grid-strong);
+    border-radius:10px;overflow:hidden}
+  canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+  .modepill{position:absolute;top:12px;left:12px;display:flex;
+    background:#0009;border:1px solid var(--grid-strong);border-radius:7px;overflow:hidden}
+  .modepill button{background:none;border:none;color:var(--ink-dim);font-family:var(--mono);
+    font-size:11px;letter-spacing:1.5px;text-transform:uppercase;padding:7px 13px;cursor:pointer}
+  .modepill button.on{background:var(--grid-strong);color:var(--ink)}
+  .lockbadge{position:absolute;top:12px;right:12px;font-size:11px;letter-spacing:2px;
+    text-transform:uppercase;padding:6px 12px;border-radius:6px;
+    background:#0009;border:1px solid var(--grid-strong);color:var(--ink-faint);transition:.15s}
+  .lockbadge.hot{color:#0a0e12;background:var(--lock);border-color:var(--lock);
+    box-shadow:0 0 18px #fff8}
+
+  /* side panel */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--grid-strong);border-radius:10px;padding:14px 15px}
+  .card h3{margin:0 0 11px;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;
+    color:var(--ink-dim);font-weight:600}
+
+  /* matrix editor */
+  .matgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .matgrid input{width:100%;background:#0a0e14;border:1px solid var(--grid-strong);
+    color:var(--x-col);font-family:var(--mono);font-size:18px;text-align:center;
+    padding:9px 4px;border-radius:6px;outline:none}
+  .matgrid input:focus{border-color:var(--x-col);box-shadow:0 0 0 2px #f3b23c22}
+  .presets{display:flex;flex-wrap:wrap;gap:6px}
+  .presets button{background:#0a0e14;border:1px solid var(--grid-strong);color:var(--ink-dim);
+    font-family:var(--mono);font-size:11px;padding:6px 9px;border-radius:6px;cursor:pointer;
+    transition:.12s}
+  .presets button:hover{border-color:var(--ink-dim);color:var(--ink)}
+
+  /* readouts */
+  .row{display:flex;justify-content:space-between;align-items:baseline;
+    padding:5px 0;border-bottom:1px dashed var(--grid);font-size:13px}
+  .row:last-child{border-bottom:none}
+  .row .k{color:var(--ink-dim);font-size:11px;letter-spacing:.5px}
+  .row .v{color:var(--ink);text-align:right}
+  .v.eig{color:var(--ax-col)} .v.sig{color:var(--sv2)} .v.warnv{color:var(--warn)}
+  .kappa-note{font-size:11px;color:var(--ink-dim);margin-top:9px;line-height:1.5}
+  .kappa-note b{color:var(--warn)}
+
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .controls button{flex:1;background:#0a0e14;border:1px solid var(--grid-strong);color:var(--ink);
+    font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;
+    padding:9px;border-radius:6px;cursor:pointer;transition:.12s}
+  .controls button:hover{border-color:var(--ink-dim)}
+  .controls button.active{background:var(--trace);color:#08110a;border-color:var(--trace)}
+  label.tog{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink-dim);
+    cursor:pointer;user-select:none;letter-spacing:.5px}
+  label.tog input{accent-color:var(--trace)}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--ink-dim);
+    margin-top:14px;letter-spacing:.5px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .swatch{width:14px;height:3px;border-radius:2px;display:inline-block}
+
+  .hint{font-size:12px;line-height:1.6;color:var(--ink-dim);margin-top:18px;
+    border-left:2px solid var(--grid-strong);padding-left:14px}
+  .hint b{color:var(--ink)}
+  .hint code{color:var(--x-col);background:#0a0e14;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">eig<span class="beam">show</span></div>
+    <div class="tag">a scope for linear maps</div>
+    <div class="status"><span class="dot" id="livedot"></span><span id="statusTxt">steer x</span></div>
+  </header>
+
+  <div class="stage">
+    <div class="scope">
+      <div class="modepill">
+        <button id="mEig" class="on">eig</button>
+        <button id="mSvd">svd</button>
+      </div>
+      <div class="lockbadge" id="lockBadge">searching</div>
+      <canvas id="cv"></canvas>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3>Matrix A</h3>
+        <div class="matgrid">
+          <input id="a" type="number" step="0.1" value="2">
+          <input id="b" type="number" step="0.1" value="1">
+          <input id="c" type="number" step="0.1" value="1">
+          <input id="d" type="number" step="0.1" value="2">
+        </div>
+        <div class="presets" id="presets">
+          <button data-m="2,1,1,2">symmetric</button>
+          <button data-m="1,1,0,1">shear</button>
+          <button data-m="0,-1,1,0">rotation</button>
+          <button data-m="1,0.99,0.99,1">near-singular</button>
+          <button data-m="2,0,0,0.5">stretch</button>
+          <button data-m="1,0,0,-1">reflection</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Readout</h3>
+        <div class="row"><span class="k">det</span><span class="v" id="rDet">—</span></div>
+        <div class="row"><span class="k">trace</span><span class="v" id="rTr">—</span></div>
+        <div class="row"><span class="k">eigenvalues</span><span class="v eig" id="rEig">—</span></div>
+        <div class="row"><span class="k">σ₁ , σ₂</span><span class="v sig" id="rSig">—</span></div>
+        <div class="row"><span class="k">κ = σ₁/σ₂</span><span class="v" id="rKap">—</span></div>
+        <div class="kappa-note" id="kapNote"></div>
+      </div>
+
+      <div class="card">
+        <h3>Controls</h3>
+        <div class="controls">
+          <button id="sweep">sweep ▸</button>
+          <button id="reset">reset x</button>
+        </div>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:9px">
+          <label class="tog"><input type="checkbox" id="reveal">reveal eigenvector axes</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i class="swatch" style="background:var(--x-col)"></i> x — the probe you steer (on the unit circle)</span>
+    <span><i class="swatch" style="background:var(--ax-col)"></i> Ax — the response</span>
+    <span><i class="swatch" style="background:var(--trace)"></i> locus of Ax (image of the circle)</span>
+  </div>
+
+  <div class="hint" id="hintBox"></div>
+</div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W=0,H=0,cx=0,cy=0,scale=110,dpr=1;
+
+// ---- state ----
+let A = {a:2,b:1,c:1,d:2};
+let theta = Math.PI*0.18;      // angle of probe x on the unit circle
+let mode = 'eig';
+let sweeping=false, sweepRAF=null;
+let reveal=false;
+
+// ---- helpers ----
+const V = (x,y)=>({x,y});
+function apply(v){ return V(A.a*v.x+A.b*v.y, A.c*v.x+A.d*v.y); }
+function len(v){ return Math.hypot(v.x,v.y); }
+function fmt(n,p=2){ if(!isFinite(n)) return '∞'; const s=n.toFixed(p); return s==='-0.00'?'0.00':s; }
+
+// world -> screen
+const S = v => ({x: cx + v.x*scale, y: cy - v.y*scale});
+
+// ---- linear algebra ----
+function eigen(){
+  const {a,b,c,d}=A, tr=a+d, det=a*d-b*c, disc=tr*tr-4*det;
+  if(disc < -1e-12){ return {real:false, tr, det}; }
+  const s=Math.sqrt(Math.max(disc,0));
+  const l1=(tr+s)/2, l2=(tr-s)/2;
+  const vecFor = l =>{
+    let v;
+    if(Math.abs(b)>1e-9) v=V(b, l-a);
+    else if(Math.abs(c)>1e-9) v=V(l-d, c);
+    else v=(Math.abs(l-a)<1e-9)?V(1,0):V(0,1);
+    const L=len(v)||1; return V(v.x/L, v.y/L);
+  };
+  return {real:true, tr, det, l1, l2, v1:vecFor(l1), v2:vecFor(l2), defective:Math.abs(disc)<1e-9};
+}
+function svd(){
+  const {a,b,c,d}=A;
+  const p=a*a+c*c, q=a*b+c*d, r=b*b+d*d;         // A^T A entries
+  const m=(p+r)/2, diff=Math.sqrt(((p-r)/2)**2 + q*q);
+  const mu1=m+diff, mu2=Math.max(m-diff,0);
+  const s1=Math.sqrt(mu1), s2=Math.sqrt(mu2);
+  // right singular vec for mu1 (eigenvector of A^T A)
+  let v1;
+  if(Math.abs(q)>1e-9) v1=V(mu1-r, q);
+  else v1=(p>=r)?V(1,0):V(0,1);
+  const L=len(v1)||1; v1=V(v1.x/L,v1.y/L);
+  const v2=V(-v1.y,v1.x);
+  const u1 = s1>1e-9? (()=>{const u=apply(v1);const l=len(u)||1;return V(u.x/l,u.y/l);})():V(0,0);
+  const u2 = s2>1e-9? (()=>{const u=apply(v2);const l=len(u)||1;return V(u.x/l,u.y/l);})():V(0,0);
+  return {s1,s2,v1,v2,u1,u2,kappa: s2>1e-12? s1/s2 : Infinity};
+}
+
+// ---- drawing primitives ----
+function arrow(from,to,color,width=2.5,head=11,glow=0){
+  const A_=S(from), B_=S(to);
+  ctx.save();
+  if(glow>0){ ctx.shadowColor=color; ctx.shadowBlur=glow; }
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(A_.x,A_.y); ctx.lineTo(B_.x,B_.y); ctx.stroke();
+  const ang=Math.atan2(B_.y-A_.y,B_.x-A_.x);
+  ctx.beginPath();
+  ctx.moveTo(B_.x,B_.y);
+  ctx.lineTo(B_.x-head*Math.cos(ang-0.4),B_.y-head*Math.sin(ang-0.4));
+  ctx.lineTo(B_.x-head*Math.cos(ang+0.4),B_.y-head*Math.sin(ang+0.4));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function dashedLineDir(dir,color){
+  const big=12;
+  const p1=S(V(-dir.x*big,-dir.y*big)), p2=S(V(dir.x*big,dir.y*big));
+  ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle=color; ctx.lineWidth=1.2; ctx.globalAlpha=.7;
+  ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke(); ctx.restore();
+}
+function label(v,text,color,dx=8,dy=-8){
+  const p=S(v);
+  ctx.save(); ctx.fillStyle=color; ctx.font='13px '+getComputedStyle(document.body).fontFamily;
+  ctx.fillText(text,p.x+dx,p.y+dy); ctx.restore();
+}
+
+function grid(){
+  ctx.clearRect(0,0,W,H);
+  ctx.lineWidth=1;
+  const span=Math.ceil(Math.max(W,H)/scale/2)+1;
+  for(let i=-span;i<=span;i++){
+    ctx.strokeStyle = i===0? 'var(--grid-strong)':'var(--grid)';
+    ctx.strokeStyle = i===0? getVar('--grid-strong'):getVar('--grid');
+    // vertical
+    ctx.beginPath(); const vx=S(V(i,0)).x; ctx.moveTo(vx,0); ctx.lineTo(vx,H); ctx.stroke();
+    // horizontal
+    ctx.beginPath(); const hy=S(V(0,i)).y; ctx.moveTo(0,hy); ctx.lineTo(W,hy); ctx.stroke();
+  }
+  // axes emphasis
+  ctx.strokeStyle=getVar('--grid-strong'); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(W,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,0); ctx.lineTo(cx,H); ctx.stroke();
+}
+function getVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+function unitCircle(){
+  ctx.save(); ctx.strokeStyle=getVar('--x-col'); ctx.globalAlpha=.28; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(cx,cy,scale,0,Math.PI*2); ctx.stroke(); ctx.restore();
+}
+function ellipse(){
+  // locus of Ax as x runs the unit circle
+  ctx.save();
+  ctx.strokeStyle=getVar('--trace'); ctx.lineWidth=1.8; ctx.globalAlpha=.85;
+  ctx.shadowColor=getVar('--trace'); ctx.shadowBlur=7;
+  ctx.beginPath();
+  for(let i=0;i<=180;i++){
+    const t=i/180*Math.PI*2;
+    const p=S(apply(V(Math.cos(t),Math.sin(t))));
+    i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+  ctx.globalAlpha=.06; ctx.fillStyle=getVar('--trace'); ctx.fill();
+  ctx.restore();
+}
+
+// ---- main render ----
+function render(){
+  grid(); unitCircle(); ellipse();
+
+  const x = V(Math.cos(theta), Math.sin(theta));
+  const Ax = apply(x);
+
+  if(mode==='eig'){
+    const e=eigen();
+    // alignment measure: sin of angle between x and Ax
+    const cross = x.x*Ax.y - x.y*Ax.x;
+    const sinang = Math.abs(cross)/(len(x)*len(Ax) || 1);
+    const closeness = Math.max(0, 1 - sinang/0.5);   // 0..1 as we near alignment
+    const locked = sinang < 0.02 && len(Ax)>1e-6;
+
+    if(reveal && e.real){
+      dashedLineDir(e.v1, getVar('--lock'));
+      if(!e.defective) dashedLineDir(e.v2, getVar('--lock'));
+    }
+
+    // probe x (warms up as it aligns)
+    const glowX = 4 + closeness*22;
+    arrow(V(0,0), x, getVar('--x-col'), 3, 12, glowX);
+    // response Ax
+    arrow(V(0,0), Ax, getVar('--ax-col'), 3, 12, locked?24:4);
+    label(x,'x',getVar('--x-col'));
+    label(Ax,'Ax',getVar('--ax-col'));
+
+    // lock badge + eigenvalue readout
+    const badge=document.getElementById('lockBadge');
+    if(locked){
+      const lam=(Ax.x*x.x+Ax.y*x.y)/(x.x*x.x+x.y*x.y); // Rayleigh quotient = eigenvalue
+      badge.textContent='λ = '+fmt(lam,3);
+      badge.classList.add('hot');
+      // draw a bright tie between the two tips to stress collinearity
+      ctx.save(); ctx.strokeStyle=getVar('--lock'); ctx.globalAlpha=.5; ctx.setLineDash([3,4]);
+      const a1=S(x),a2=S(Ax); ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke();
+      ctx.restore();
+    } else {
+      badge.textContent = e.real? 'searching' : 'no real eigenvector';
+      badge.classList.remove('hot');
+    }
+  } else {
+    // ---- SVD mode ----
+    const s=svd();
+    // orthonormal input frame v1,v2 on the circle -> images are ellipse axes
+    dashedLineDir(s.v1, getVar('--sv1'));
+    dashedLineDir(s.v2, getVar('--sv2'));
+    // input singular vectors (unit, on circle)
+    arrow(V(0,0), s.v1, getVar('--sv1'), 2, 10, 3);
+    arrow(V(0,0), s.v2, getVar('--sv2'), 2, 10, 3);
+    // their images = principal semi-axes of the ellipse (length = sigma)
+    const img1=V(s.u1.x*s.s1, s.u1.y*s.s1);
+    const img2=V(s.u2.x*s.s2, s.u2.y*s.s2);
+    arrow(V(0,0), img1, getVar('--sv1'), 3.5, 13, 14);
+    arrow(V(0,0), img2, getVar('--sv2'), 3.5, 13, 14);
+    label(V(s.v1.x,s.v1.y),'v₁',getVar('--sv1'));
+    label(V(s.v2.x,s.v2.y),'v₂',getVar('--sv2'));
+    label(img1,'σ₁u₁',getVar('--sv1'));
+    label(img2,'σ₂u₂',getVar('--sv2'));
+
+    // faint live probe still shown for continuity
+    const x2=V(Math.cos(theta),Math.sin(theta)), Ax2=apply(x2);
+    ctx.save(); ctx.globalAlpha=.35;
+    arrow(V(0,0),x2,getVar('--x-col'),1.5,8);
+    arrow(V(0,0),Ax2,getVar('--ax-col'),1.5,8);
+    ctx.restore();
+
+    const badge=document.getElementById('lockBadge');
+    badge.textContent='κ = '+ (isFinite(s.kappa)?fmt(s.kappa, s.kappa>100?0:2):'∞');
+    badge.classList.toggle('hot', s.kappa>50);
+  }
+  readout();
+}
+
+function readout(){
+  const e=eigen(), s=svd();
+  document.getElementById('rDet').textContent=fmt(A.a*A.d-A.b*A.c);
+  document.getElementById('rTr').textContent=fmt(A.a+A.d);
+  const rEig=document.getElementById('rEig');
+  if(e.real){
+    rEig.classList.remove('warnv'); rEig.classList.add('eig');
+    rEig.textContent = fmt(e.l1)+' , '+fmt(e.l2) + (e.defective?'  (defective)':'');
+  } else {
+    const re=fmt(e.tr/2), im=fmt(Math.sqrt(4*e.det-e.tr*e.tr)/2);
+    rEig.classList.add('warnv');
+    rEig.textContent = re+' ± '+im+'i';
+  }
+  document.getElementById('rSig').textContent=fmt(s.s1)+' , '+fmt(s.s2);
+  const rk=document.getElementById('rKap');
+  rk.textContent = isFinite(s.kappa)? fmt(s.kappa, s.kappa>100?0:2):'∞';
+  rk.className='v'+(s.kappa>50?' warnv':'');
+
+  const note=document.getElementById('kapNote');
+  if(!isFinite(s.kappa) || s.kappa>1e6) note.innerHTML='<b>singular.</b> the ellipse collapses to a segment — one direction is annihilated. inverse is infinite.';
+  else if(s.kappa>50) note.innerHTML='<b>ill-conditioned.</b> the ellipse is nearly flat; solving Ax=b amplifies error ~κ×. this is the regime where normal equations die.';
+  else if(s.kappa>8) note.innerHTML='moderate stretch between the two singular directions.';
+  else note.innerHTML='well-conditioned — the map treats all directions comparably.';
+}
+
+// ---- hint text by mode ----
+function setHint(){
+  const box=document.getElementById('hintBox');
+  if(mode==='eig'){
+    box.innerHTML='<b>Hunt for an eigenvector.</b> Drag <code>x</code> around the unit circle and watch <code>Ax</code>. '+
+    'Almost everywhere the two arrows point in <i>different</i> directions — the map rotates as well as stretches. '+
+    'An <b>eigenvector</b> is a direction where <code>Ax</code> is perfectly parallel (or anti-parallel) to <code>x</code>: the arrows line up, no rotation, pure scaling. '+
+    'That scale factor is the <b>eigenvalue</b> — the Rayleigh quotient x·Ax / x·x, shown the instant you lock on. '+
+    'The green ellipse is the image of the whole circle; its two "flattest/fattest" directions are where eigen-alignment tends to live for symmetric A.';
+  } else {
+    box.innerHTML='<b>See the SVD geometrically.</b> Every A maps the unit circle to an ellipse. '+
+    'The <span style="color:var(--sv1)">v₁</span>,<span style="color:var(--sv2)">v₂</span> are an <i>orthonormal</i> frame in the input that maps to the <b>ellipse\'s principal axes</b> '+
+    'σ₁u₁, σ₂u₂ — which stay orthogonal. The axis lengths are the singular values σ₁ ≥ σ₂. '+
+    'The condition number <b>κ = σ₁/σ₂</b> is literally how elongated the ellipse is: a circle → κ=1, a flat sliver → κ huge. '+
+    'Try <code>near-singular</code> and watch the ellipse squash — that\'s ill-conditioning you can see.';
+  }
+}
+
+// ---- interaction ----
+function pointerAngle(ev){
+  const rect=cv.getBoundingClientRect();
+  const px=(ev.clientX-rect.left)*(W/rect.width);
+  const py=(ev.clientY-rect.top)*(H/rect.height);
+  return Math.atan2(cy-py, px-cx);
+}
+let dragging=false;
+cv.addEventListener('pointerdown',e=>{dragging=true;stopSweep();theta=pointerAngle(e);cv.setPointerCapture(e.pointerId);render();setLive(true);});
+cv.addEventListener('pointermove',e=>{if(dragging){theta=pointerAngle(e);render();}});
+cv.addEventListener('pointerup',()=>{dragging=false;setLive(false);});
+cv.addEventListener('pointerleave',()=>{if(!sweeping)setLive(false);});
+function setLive(v){document.getElementById('livedot').classList.toggle('live',v);
+  document.getElementById('statusTxt').textContent=v?'live':'steer x';}
+
+// matrix inputs
+['a','b','c','d'].forEach(k=>{
+  document.getElementById(k).addEventListener('input',e=>{
+    const val=parseFloat(e.target.value); if(!isNaN(val)){A[k]=val; render();}
+  });
+});
+function loadMatrix(str){
+  const [a,b,c,d]=str.split(',').map(Number);
+  A={a,b,c,d};
+  document.getElementById('a').value=a;document.getElementById('b').value=b;
+  document.getElementById('c').value=c;document.getElementById('d').value=d;
+  render();
+}
+document.getElementById('presets').addEventListener('click',e=>{
+  if(e.target.dataset.m) loadMatrix(e.target.dataset.m);
+});
+
+// mode toggle
+document.getElementById('mEig').addEventListener('click',()=>switchMode('eig'));
+document.getElementById('mSvd').addEventListener('click',()=>switchMode('svd'));
+function switchMode(m){
+  mode=m;
+  document.getElementById('mEig').classList.toggle('on',m==='eig');
+  document.getElementById('mSvd').classList.toggle('on',m==='svd');
+  document.getElementById('lockBadge').classList.remove('hot');
+  setHint(); render();
+}
+
+// controls
+document.getElementById('reveal').addEventListener('change',e=>{reveal=e.target.checked;render();});
+document.getElementById('reset').addEventListener('click',()=>{theta=Math.PI*0.18;render();});
+const sweepBtn=document.getElementById('sweep');
+sweepBtn.addEventListener('click',()=> sweeping?stopSweep():startSweep());
+function startSweep(){
+  sweeping=true; sweepBtn.textContent='pause ▪'; sweepBtn.classList.add('active'); setLive(true);
+  const step=()=>{ if(!sweeping)return; theta+=0.012;
+    // slow near eigen-alignment so the lock is noticeable
+    if(mode==='eig'){ const x=V(Math.cos(theta),Math.sin(theta)),Ax=apply(x);
+      const sinang=Math.abs(x.x*Ax.y-x.y*Ax.x)/(len(x)*len(Ax)||1);
+      if(sinang<0.05) theta-=0.009; }
+    render(); sweepRAF=requestAnimationFrame(step);
+  }; step();
+}
+function stopSweep(){ sweeping=false; sweepBtn.textContent='sweep ▸'; sweepBtn.classList.remove('active');
+  if(sweepRAF)cancelAnimationFrame(sweepRAF); setLive(false); }
+
+// ---- resize ----
+function resize(){
+  const rect=cv.parentElement.getBoundingClientRect();
+  const cssW=rect.width, cssH=Math.min(rect.width, 560);
+  dpr=window.devicePixelRatio||1;
+  cv.width=cssW*dpr; cv.height=cssH*dpr;
+  cv.style.height=cssH+'px';
+  W=cv.width; H=cv.height;
+  ctx.setTransform(1,0,0,1,0,0);
+  cx=W/2; cy=H/2; scale=Math.min(W,H)/4.4;
+  render();
+}
+window.addEventListener('resize',resize);
+setHint(); resize();
+</script>
+</body>
+</html>
